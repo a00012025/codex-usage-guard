@@ -400,11 +400,14 @@ async def _watch(args: argparse.Namespace) -> int:
                             server, args.thread, turn_id, WRAP if action == "wrap" else WARN
                         )
                     pending.clear()
-            elif params.get("threadId") == args.thread and method == "turn/completed":
-                if (params.get("turn") or {}).get("id") == turn_id:
-                    turn_id = None
-                    state["turn_id"] = None
-                    _save_state(state)
+            elif (
+                params.get("threadId") == args.thread
+                and method == "turn/completed"
+                and (params.get("turn") or {}).get("id") == turn_id
+            ):
+                turn_id = None
+                state["turn_id"] = None
+                _save_state(state)
             if (
                 method
                 in {
