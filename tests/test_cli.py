@@ -41,6 +41,11 @@ for line in sys.stdin:
         result = {"thread": {"id": "thread-1"}}
     elif method == "turn/start":
         result = {"turn": {"id": "turn-1"}}
+    elif method == "turn/interrupt" and mode == "late":
+        send({"id": request_id, "error": {"code": -32600, "message": "no active turn"}})
+        send({"method": "turn/completed", "params": {
+            "threadId": "thread-1", "turn": {"id": "turn-1", "status": "completed"}}})
+        continue
     elif method == "turn/interrupt":
         result = {}
     elif method == "thread/goal/set":
@@ -54,7 +59,7 @@ for line in sys.stdin:
         send({"id": request_id, "error": {"code": -32601, "message": "unsupported"}})
         continue
     send({"id": request_id, "result": result})
-    if method == "turn/start" and mode == "stop":
+    if method == "turn/start" and mode in {"stop", "late"}:
         send({"method": "thread/tokenUsage/updated", "params": {
             "threadId": "thread-1", "turnId": "turn-1", "tokenUsage": {"total": {"totalTokens": 100}}}})
     if method == "turn/start" and mode == "goal":
@@ -115,8 +120,15 @@ class CliProtocolTests(unittest.TestCase):
     def test_token_limit_interrupts_owned_turn(self):
         result = self._invoke("stop", "run", "--token-budget", "100", "--", "Do a task")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("Budget reached; interrupting turn.", result.stderr)
+        self.assertIn("Budget reached; turn interrupted.", result.stderr)
         self.assertIn("Final guard status: interrupted", result.stderr)
+
+    def test_late_usage_event_does_not_claim_turn_was_interrupted(self):
+        result = self._invoke("late", "run", "--token-budget", "100", "--", "Do a task")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("Budget reached after the turn finished.", result.stderr)
+        self.assertNotIn("turn interrupted", result.stderr)
+        self.assertIn("Final guard status: completed", result.stderr)
 
     def test_weekly_four_point_change_requests_wrap(self):
         result = self._invoke("weekly_wrap", "run", "--", "Do a task")

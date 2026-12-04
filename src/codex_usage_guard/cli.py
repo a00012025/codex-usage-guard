@@ -292,13 +292,16 @@ async def _run(args: argparse.Namespace) -> int:
                         completed = True
                     continue
                 if "stop" in actions:
-                    print("\nBudget reached; interrupting turn.", file=sys.stderr)
                     state["status"] = "budget_reached"
                     _save_state(state)
                     if goal_mode:
                         await _pause_goal(server, thread_id)
                     if turn_id:
                         stopped = await _interrupt(server, thread_id, turn_id)
+                        if stopped:
+                            print("\nBudget reached; turn interrupted.", file=sys.stderr)
+                        else:
+                            print("\nBudget reached after the turn finished.", file=sys.stderr)
                     else:
                         completed = True
                     continue
