@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codex-usage-guard"
+version = "0.1.0"
+description = "Guard Codex tasks with weekly quota and token budgets"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["websockets>=15,<18"]
+license = {file = "LICENSE"}
+authors = [{name = "a00012025"}]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "License :: OSI Approved :: MIT License",
+]
+
+[project.scripts]
+codex-usage-guard = "codex_usage_guard.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.data-files]
+"share/codex-usage-guard" = ["skills/codex-usage-guard/SKILL.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
