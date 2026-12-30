@@ -45,6 +45,15 @@ class GuardPolicyTests(unittest.TestCase):
             with self.subTest(reading=reading), self.assertRaises(UsageUnavailable):
                 guard.evaluate(reading)
 
+    def test_missing_account_id_is_treated_as_unknown(self):
+        for start, current in [
+            (WeeklyReading(None, 40, 123), WeeklyReading("acct-1", 41, 123)),
+            (WeeklyReading("acct-1", 40, 123), WeeklyReading(None, 41, 123)),
+            (WeeklyReading(None, 40, 123), WeeklyReading(None, 41, 123)),
+        ]:
+            with self.subTest(start=start, current=current):
+                self.assertEqual(GuardPolicy(start).evaluate(current), [])
+
 
 if __name__ == "__main__":
     unittest.main()

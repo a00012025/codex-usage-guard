@@ -62,10 +62,15 @@ class GuardPolicy:
         return self.warn_at
 
     def evaluate(self, weekly: WeeklyReading, total_tokens: int | None = None) -> list[str]:
-        if (
-            weekly.account_id != self.weekly_start.account_id
-            or weekly.resets_at != self.weekly_start.resets_at
-        ):
+        # Some app-server quota responses omit accountId. Treat that field as
+        # unknown when either reading omits it; only reject an explicit
+        # mismatch between two known account IDs.
+        account_changed = (
+            weekly.account_id is not None
+            and self.weekly_start.account_id is not None
+            and weekly.account_id != self.weekly_start.account_id
+        )
+        if account_changed or weekly.resets_at != self.weekly_start.resets_at:
             raise UsageUnavailable("Codex account or weekly quota window changed during the task")
         if weekly.used_percent < self.weekly_start.used_percent:
             raise UsageUnavailable("weekly usage moved backwards within the same window")
